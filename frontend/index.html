@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal Share | Real File Transfer</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; color: #333; }
+        
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .logo { font-size: 28px; font-weight: bold; display: flex; align-items: center; gap: 10px; }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin: 40px 0;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content { grid-template-columns: 1fr; }
+        }
+        
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+        }
+        
+        .file-drop-area {
+            border: 3px dashed #ddd;
+            border-radius: 10px;
+            padding: 50px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 20px 0;
+        }
+        
+        .file-drop-area:hover, .file-drop-area.dragover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+        
+        .file-info { margin: 15px 0; padding: 10px; background: #f8f9fa; border-radius: 8px; }
+        
+        .share-code {
+            font-size: 32px;
+            font-weight: bold;
+            letter-spacing: 8px;
+            color: #764ba2;
+            text-align: center;
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9ff;
+            border-radius: 10px;
+            display: none;
+        }
+        
+        .progress-container {
+            margin: 20px 0;
+            display: none;
+        }
+        
+        .progress-bar {
+            height: 10px;
+            background: #e9ecef;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.3s;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s;
+        }
+        
+        button:hover { transform: translateY(-2px); }
+        button:disabled { opacity: 0.6; cursor: not-allowed; }
+        
+        .code-input {
+            width: 100%;
+            padding: 15px;
+            font-size: 20px;
+            text-align: center;
+            letter-spacing: 8px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        
+        .status {
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            display: none;
+        }
+        
+        .success { background: #d4edda; color: #155724; border-left: 4px solid #28a745; }
+        .error { background: #f8d7da; color: #721c24; border-left: 4px solid #dc3545; }
+        .info { background: #d1ecf1; color: #0c5460; border-left: 4px solid #17a2b8; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="logo">
+                <i class="fas fa-share-alt"></i>
+                Universal Share - Real File Transfer
+            </div>
+        </div>
+    </header>
+    
+    <div class="container">
+        <h2 style="text-align: center; margin: 30px 0; color: #444;">Share files across any device instantly</h2>
+        
+        <div class="main-content">
+            <!-- Share Section -->
+            <div class="card">
+                <h2><i class="fas fa-paper-plane"></i> Share Files</h2>
+                <p>Select a file to generate a 6-digit share code</p>
+                
+                <div class="file-drop-area" id="fileDrop">
+                    <i class="fas fa-cloud-upload-alt" style="font-size: 48px; color: #667eea; margin-bottom: 15px;"></i>
+                    <p>Drag & drop your file here<br>or click to browse</p>
+                    <p style="font-size: 14px; color: #666; margin-top: 10px;">Supports files up to 30GB</p>
+                </div>
+                
+                <input type="file" id="fileInput" style="display: none;">
+                
+                <div class="file-info" id="fileInfo">
+                    No file selected
+                </div>
+                
+                <div class="share-code" id="shareCodeDisplay">
+                    000000
+                </div>
+                
+                <div class="progress-container" id="uploadProgress">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="uploadProgressFill"></div>
+                    </div>
+                    <p style="text-align: center; margin-top: 5px;" id="uploadProgressText">0%</p>
+                </div>
+                
+                <div class="status" id="uploadStatus"></div>
+                
+                <button id="shareBtn" disabled>
+                    <i class="fas fa-share"></i> Generate Share Code & Upload
+                </button>
+            </div>
+            
+            <!-- Receive Section -->
+            <div class="card">
+                <h2><i class="fas fa-download"></i> Receive Files</h2>
+                <p>Enter the 6-digit code to download files</p>
+                
+                <input type="text" class="code-input" id="receiveCode" placeholder="000000" maxlength="6">
+                
+                <div id="fileDetails" style="display: none;">
+                    <h3>File Details</h3>
+                    <p><strong>Filename:</strong> <span id="fileName"></span></p>
+                    <p><strong>Size:</strong> <span id="fileSize"></span></p>
+                    <p><strong>Type:</strong> <span id="fileType"></span></p>
+                </div>
+                
+                <div class="progress-container" id="downloadProgress">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="downloadProgressFill"></div>
+                    </div>
+                    <p style="text-align: center; margin-top: 5px;" id="downloadProgressText">0%</p>
+                </div>
+                
+                <div class="status" id="downloadStatus"></div>
+                
+                <button id="receiveBtn" disabled>
+                    <i class="fas fa-file-download"></i> Download File
+                </button>
+            </div>
+        </div>
+        
+        <div class="card" style="margin-top: 30px;">
+            <h3>How It Works</h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-top: 20px;">
+                <div>
+                    <h4><i class="fas fa-upload" style="color: #667eea;"></i> 1. Upload</h4>
+                    <p>Select any file up to 30GB. The system will generate a unique 6-digit code.</p>
+                </div>
+                <div>
+                    <h4><i class="fas fa-share-alt" style="color: #667eea;"></i> 2. Share Code</h4>
+                    <p>Share the 6-digit code with the recipient through any messaging app.</p>
+                </div>
+                <div>
+                    <h4><i class="fas fa-download" style="color: #667eea;"></i> 3. Download</h4>
+                    <p>Enter the code on the receiver's device to start downloading the file.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Configuration - Change this to your server URL
+        const SERVER_URL = 'http://localhost:3000';
+        
+        // DOM Elements
+        const fileInput = document.getElementById('fileInput');
+        const fileDrop = document.getElementById('fileDrop');
+        const fileInfo = document.getElementById('fileInfo');
+        const shareBtn = document.getElementById('shareBtn');
+        const shareCodeDisplay = document.getElementById('shareCodeDisplay');
+        const uploadProgress = document.getElementById('uploadProgress');
+        const uploadProgressFill = document.getElementById('uploadProgressFill');
+        const uploadProgressText = document.getElementById('uploadProgressText');
+        const uploadStatus = document.getElementById('uploadStatus');
+        
+        const receiveCode = document.getElementById('receiveCode');
+        const receiveBtn = document.getElementById('receiveBtn');
+        const fileDetails = document.getElementById('fileDetails');
+        const fileName = document.getElementById('fileName');
+        const fileSize = document.getElementById('fileSize');
+        const fileType = document.getElementById('fileType');
+        const downloadProgress = document.getElementById('downloadProgress');
+        const downloadProgressFill = document.getElementById('downloadProgressFill');
+        const downloadProgressText = document.getElementById('downloadProgressText');
+        const downloadStatus = document.getElementById('downloadStatus');
+        
+        let selectedFile = null;
+        let shareCode = null;
+        
+        // Event Listeners
+        document.addEventListener('DOMContentLoaded', () => {
+            // File selection
+            fileDrop.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', handleFileSelect);
+            
+            // Drag and drop
+            fileDrop.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                fileDrop.classList.add('dragover');
+            });
+            
+            fileDrop.addEventListener('dragleave', () => {
+                fileDrop.classList.remove('dragover');
+            });
+            
+            fileDrop.addEventListener('drop', (e) => {
+                e.preventDefault();
+                fileDrop.classList.remove('dragover');
+                
+                if (e.dataTransfer.files.length) {
+                    fileInput.files = e.dataTransfer.files;
+                    handleFileSelect({ target: fileInput });
+                }
+            });
+            
+            // Share button
+            shareBtn.addEventListener('click', startSharing);
+            
+            // Receive button
+            receiveBtn.addEventListener('click', startReceiving);
+            
+            // Code input
+            receiveCode.addEventListener('input', (e) => {
+                e.target.value = e.target.value.replace(/\D/g, '').substring(0, 6);
+                if (e.target.value.length === 6) {
+                    checkShareCode(e.target.value);
+                } else {
+                    fileDetails.style.display = 'none';
+                    receiveBtn.disabled = true;
+                }
+            });
+        });
+        
+        // File Handling
+        function handleFileSelect(e) {
+            selectedFile = e.target.files[0];
+            if (!selectedFile) return;
+            
+            // Update UI
+            const size = formatBytes(selectedFile.size);
+            fileInfo.innerHTML = `
+                <strong>${selectedFile.name}</strong><br>
+                Size: ${size}<br>
+                Type: ${selectedFile.type || 'Unknown'}
+            `;
+            
+            shareBtn.disabled = false;
+            shareBtn.innerHTML = `<i class="fas fa-share"></i> Generate Share Code & Upload`;
+            
+            // Reset previous upload
+            uploadProgress.style.display = 'none';
+            shareCodeDisplay.style.display = 'none';
+            uploadStatus.style.display = 'none';
+        }
+        
+        // Start Sharing Process
+        async function startSharing() {
+            if (!selectedFile) {
+                showStatus(uploadStatus, 'Please select a file first', 'error');
+                return;
+            }
+            
+            // Disable button and show progress
+            shareBtn.disabled = true;
+            shareBtn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Uploading...`;
+            uploadProgress.style.display = 'block';
+            
+            try {
+                // Generate share code
+                shareCode = generateShareCode();
+                shareCodeDisplay.textContent = shareCode;
+                shareCodeDisplay.style.display = 'block';
+                
+                // Create FormData for file upload
+                const formData = new FormData();
+                formData.append('file', selectedFile);
+                formData.append('code', shareCode);
+                
+                // Upload file with progress tracking
+                const xhr = new XMLHttpRequest();
+                
+                xhr.upload.addEventListener('progress', (e) => {
+                    if (e.lengthComputable) {
+                        const percent = Math.round((e.loaded / e.total) * 100);
+                        uploadProgressFill.style.width = percent + '%';
+                        uploadProgressText.textContent = `${percent}%`;
+                        
+                        if (percent === 100) {
+                            uploadProgressText.textContent = 'Processing...';
+                        }
+                    }
+                });
+                
+                xhr.addEventListener('load', () => {
+                    if (xhr.status === 200) {
+                        const response = JSON.parse(xhr.responseText);
+                        if (response.success) {
+                            showStatus(uploadStatus, 
+                                `File uploaded successfully! Share this code: <strong>${shareCode}</strong>`, 
+                                'success');
+                            shareBtn.innerHTML = `<i class="fas fa-check"></i> Upload Complete`;
+                        } else {
+                            throw new Error(response.error || 'Upload failed');
+                        }
+                    } else {
+                        throw new Error(`Upload failed with status ${xhr.status}`);
+                    }
+                });
+                
+                xhr.addEventListener('error', () => {
+                    throw new Error('Network error occurred');
+                });
+                
+                // Start upload
+                xhr.open('POST', `${SERVER_URL}/upload`);
+                xhr.send(formData);
+                
+            } catch (error) {
+                console.error('Upload error:', error);
+                showStatus(uploadStatus, `Upload failed: ${error.message}`, 'error');
+                shareBtn.disabled = false;
+                shareBtn.innerHTML = `<i class="fas fa-share"></i> Try Again`;
+            }
+        }
+        
+        // Check if share code exists
+        async function checkShareCode(code) {
+            try {
+                const response = await fetch(`${SERVER_URL}/check/${code}`);
+                const data = await response.json();
+                
+                if (data.exists) {
+                    // Show file details
+                    fileName.textContent = data.filename;
+                    fileSize.textContent = formatBytes(data.size);
+                    fileType.textContent = data.type || 'Unknown';
+                    fileDetails.style.display = 'block';
+                    
+                    receiveBtn.disabled = false;
+                    receiveBtn.innerHTML = `<i class="fas fa-file-download"></i> Download File`;
+                    
+                    showStatus(downloadStatus, `File found: ${data.filename}`, 'info');
+                } else {
+                    showStatus(downloadStatus, 'Invalid share code', 'error');
+                    receiveBtn.disabled = true;
+                }
+            } catch (error) {
+                console.error('Error checking code:', error);
+                showStatus(downloadStatus, 'Error checking code', 'error');
+            }
+        }
+        
+        // Start Receiving Process
+        async function startReceiving() {
+            const code = receiveCode.value;
+            if (!code || code.length !== 6) {
+                showStatus(downloadStatus, 'Enter a valid 6-digit code', 'error');
+                return;
+            }
+            
+            receiveBtn.disabled = true;
+            receiveBtn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Downloading...`;
+            downloadProgress.style.display = 'block';
+            
+            try {
+                // First get file info
+                const infoResponse = await fetch(`${SERVER_URL}/check/${code}`);
+                const info = await infoResponse.json();
+                
+                if (!info.exists) {
+                    throw new Error('File not found');
+                }
+                
+                // Download the file
+                const response = await fetch(`${SERVER_URL}/download/${code}`);
+                
+                if (!response.ok) {
+                    throw new Error('Download failed');
+                }
+                
+                // Get the total size for progress tracking
+                const totalBytes = parseInt(response.headers.get('content-length')) || info.size;
+                let loadedBytes = 0;
+                
+                // Create a reader to track progress
+                const reader = response.body.getReader();
+                const chunks = [];
+                
+                while (true) {
+                    const { done, value } = await reader.read();
+                    
+                    if (done) break;
+                    
+                    chunks.push(value);
+                    loadedBytes += value.length;
+                    
+                    // Update progress
+                    const percent = Math.round((loadedBytes / totalBytes) * 100);
+                    downloadProgressFill.style.width = percent + '%';
+                    downloadProgressText.textContent = `${percent}%`;
+                }
+                
+                // Combine chunks and create download
+                const blob = new Blob(chunks);
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = info.filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+                
+                showStatus(downloadStatus, `Download complete: ${info.filename}`, 'success');
+                receiveBtn.innerHTML = `<i class="fas fa-check"></i> Download Complete`;
+                
+            } catch (error) {
+                console.error('Download error:', error);
+                showStatus(downloadStatus, `Download failed: ${error.message}`, 'error');
+                receiveBtn.disabled = false;
+                receiveBtn.innerHTML = `<i class="fas fa-file-download"></i> Try Again`;
+            }
+        }
+        
+        // Helper Functions
+        function generateShareCode() {
+            return Math.floor(100000 + Math.random() * 900000).toString();
+        }
+        
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        function showStatus(element, message, type) {
+            element.innerHTML = message;
+            element.className = `status ${type}`;
+            element.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
